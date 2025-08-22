@@ -109,12 +109,15 @@ export default function EngagementPage() {
         const progress = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
         
         const inProgressStage = updatedTimeline.find(stage => stage.status === 'in-progress');
+        const waitingStage = updatedTimeline.find(stage => stage.status === 'waiting-for-client-feedback');
         const firstPendingStage = updatedTimeline.sort((a,b) => a.id - b.id).find(stage => stage.status === 'pending');
         const lastCompletedStage = updatedTimeline.filter(s => s.status === 'completed').sort((a,b) => b.id - a.id)[0];
 
         let currentStageTitle = engagement.currentStage;
         if (inProgressStage) {
             currentStageTitle = inProgressStage.title;
+        } else if (waitingStage) {
+            currentStageTitle = waitingStage.title;
         } else if (firstPendingStage) {
             currentStageTitle = firstPendingStage.title;
         } else if (lastCompletedStage) {

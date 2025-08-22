@@ -14,6 +14,7 @@ const statusColors = {
   completed: 'hsl(var(--chart-2))',
   'in-progress': 'hsl(var(--chart-1))',
   pending: 'hsl(var(--muted-foreground))',
+  'waiting-for-client-feedback': 'hsl(var(--destructive))',
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -107,9 +108,9 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: '', position: 'top', fill: 'red', fontSize: 12 }} />
-                        <Bar dataKey="offset" stackId="a" fillOpacity={0} isAnimationActive={false} />
-                        <Bar dataKey="duration" stackId="a" isAnimationActive={true}>
+                        <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'red', fontSize: 12 }} />
+                        <Bar dataKey="offset" stackId="a" fill="transparent" isAnimationActive={false} />
+                        <Bar dataKey="duration" stackId="a" isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}

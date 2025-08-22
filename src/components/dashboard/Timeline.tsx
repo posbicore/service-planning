@@ -1,5 +1,5 @@
 
-import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle, Trash2, CalendarIcon, AlertCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export type Stage = {
   title: string;
   startDate: string;
   expectedDate: string;
-  status: 'completed' | 'in-progress' | 'pending';
+  status: 'completed' | 'in-progress' | 'pending' | 'waiting-for-client-feedback';
   description: string;
   details: string[];
   documents?: { name: string; url: string }[];
@@ -37,12 +37,14 @@ const statusIcons = {
   completed: <CheckCircle2 className="h-full w-full" />,
   'in-progress': <CircleDashed className="h-full w-full animate-spin-slow" />,
   pending: <Clock className="h-full w-full" />,
+  'waiting-for-client-feedback': <AlertCircle className="h-full w-full" />,
 };
 
 const statusColors = {
   completed: 'bg-green-500',
   'in-progress': 'bg-accent',
   pending: 'bg-muted-foreground',
+  'waiting-for-client-feedback': 'bg-red-500',
 };
 
 export default function Timeline({ stages, editable = false, onAddStage, onUpdateStage }: TimelineProps) {
@@ -175,6 +177,7 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                                         <SelectItem value="pending">Pending</SelectItem>
                                         <SelectItem value="in-progress">In Progress</SelectItem>
                                         <SelectItem value="completed">Completed</SelectItem>
+                                        <SelectItem value="waiting-for-client-feedback">Waiting for Client Feedback</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -300,6 +303,7 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                                         <SelectItem value="pending">Pending</SelectItem>
                                         <SelectItem value="in-progress">In Progress</SelectItem>
                                         <SelectItem value="completed">Completed</SelectItem>
+                                        <SelectItem value="waiting-for-client-feedback">Waiting for Client Feedback</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
