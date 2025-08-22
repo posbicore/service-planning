@@ -9,6 +9,7 @@ import Header from '@/components/dashboard/Header';
 import ProgressTracker from '@/components/dashboard/ProgressTracker';
 import NextSteps, { type Step } from '@/components/dashboard/NextSteps';
 import Timeline, { type Stage } from '@/components/dashboard/Timeline';
+import TimelineFlow from '@/components/dashboard/TimelineFlow';
 import { LoaderCircle } from 'lucide-react';
 import { useParams, notFound } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -215,6 +216,9 @@ export default function EngagementPage() {
         <div className="mb-6">
             <h1 className="text-3xl font-bold">{engagement.name}</h1>
         </div>
+        <div className="mb-8">
+            <TimelineFlow stages={engagement.timeline} />
+        </div>
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">
             <ProgressTracker progress={engagement.progress} currentStage={engagement.currentStage} />
@@ -246,3 +250,5 @@ export default function EngagementPage() {
     </div>
   );
 }
+
+    
