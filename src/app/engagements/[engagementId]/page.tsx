@@ -21,8 +21,7 @@ interface Engagement {
   // Add other engagement properties here
 }
 
-export default function EngagementPage({ params }: { params: { engagementId: string } }) {
-  const { engagementId } = params;
+export default function EngagementPage({ params: { engagementId } }: { params: { engagementId: string } }) {
   const { userProfile } = useAuth();
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [loading, setLoading] = useState(true);
