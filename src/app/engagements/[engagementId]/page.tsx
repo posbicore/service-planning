@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 interface Engagement {
   id: string;
   name: string;
-  clientId: string;
+  clientIds: string[];
   timeline: Stage[];
   progress: number;
   currentStage: string;
@@ -39,8 +39,8 @@ export default function EngagementPage() {
 
     if (docSnap.exists()) {
       const data = docSnap.data() as Omit<Engagement, 'id'>;
-      // Security check: ensure the logged-in user is allowed to see this
-      if (userProfile?.role === 'client' && data.clientId !== userProfile.uid) {
+      // Security check: ensure the logged-in client user is allowed to see this
+      if (userProfile?.role === 'client' && !(data.clientIds || []).includes(userProfile.uid)) {
            setEngagement(null);
       } else {
           setEngagement({ 
@@ -84,13 +84,26 @@ export default function EngagementPage() {
         const completedStages = updatedTimeline.filter(stage => stage.status === 'completed').length;
         const totalStages = updatedTimeline.length;
         const progress = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
-        const currentStage = updatedTimeline.find(stage => stage.status === 'in-progress')?.title || engagement.currentStage;
+        
+        const inProgressStage = updatedTimeline.find(stage => stage.status === 'in-progress');
+        const firstPendingStage = updatedTimeline.sort((a,b) => a.id - b.id).find(stage => stage.status === 'pending');
+        const lastCompletedStage = updatedTimeline.filter(s => s.status === 'completed').sort((a,b) => b.id - a.id)[0];
+
+        let currentStageTitle = engagement.currentStage;
+        if (inProgressStage) {
+            currentStageTitle = inProgressStage.title;
+        } else if (firstPendingStage) {
+            currentStageTitle = firstPendingStage.title;
+        } else if (lastCompletedStage) {
+            currentStageTitle = lastCompletedStage.title;
+        }
+
 
         const engagementRef = doc(db, 'engagements', engagementId);
         await updateDoc(engagementRef, { 
             timeline: updatedTimeline,
-            progress,
-            currentStage
+            progress: Math.round(progress),
+            currentStage: currentStageTitle
         });
 
         toast({ title: "Stage updated!", description: "The project timeline has been updated." });
@@ -192,5 +205,3 @@ export default function EngagementPage() {
     </div>
   );
 }
-
-    

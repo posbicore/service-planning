@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { collection, query, where, getDocs, doc, updateDoc, addDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/app/auth/provider';
-import { LoaderCircle, User, Briefcase, PlusCircle, CheckCircle } from 'lucide-react';
+import { LoaderCircle, User, Briefcase, PlusCircle, CheckCircle, Users } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -27,16 +27,11 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface Client {
   uid: string;
@@ -48,8 +43,8 @@ interface Client {
 interface Engagement {
     id: string;
     name: string;
-    clientId: string;
-    clientName?: string;
+    clientIds: string[];
+    clientNames?: string[];
 }
 
 const initialTimelineData = [
@@ -65,7 +60,7 @@ export default function CompanyDashboard() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false)
   const [newEngagementName, setNewEngagementName] = useState("")
-  const [selectedClientId, setSelectedClientId] = useState("")
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([])
   const { toast } = useToast()
 
   const fetchData = async () => {
@@ -75,7 +70,7 @@ export default function CompanyDashboard() {
     // Fetch Clients
     const clientsQuery = query(collection(db, 'users'), where('role', '==', 'client'));
     const clientsSnapshot = await getDocs(clientsQuery);
-    const clientsData = clientsSnapshot.docs.map(doc => doc.data() as Client);
+    const clientsData = clientsSnapshot.docs.map(doc => ({...doc.data(), uid: doc.id} as Client));
     setClients(clientsData);
 
     // Fetch Engagements
@@ -83,12 +78,15 @@ export default function CompanyDashboard() {
     const engagementsSnapshot = await getDocs(engagementsQuery);
     const engagementsData = engagementsSnapshot.docs.map(doc => {
         const data = doc.data();
-        const client = clientsData.find(c => c.uid === data.clientId)
+        const clientNames = (data.clientIds || []).map((id: string) => {
+            return clientsData.find(c => c.uid === id)?.displayName || 'Unknown';
+        });
+
         return { 
             id: doc.id,
             name: data.name,
-            clientId: data.clientId,
-            clientName: client?.displayName || 'Unknown Client'
+            clientIds: data.clientIds || [],
+            clientNames: clientNames,
         } as Engagement
     });
     setEngagements(engagementsData);
@@ -114,14 +112,14 @@ export default function CompanyDashboard() {
   };
 
   const handleCreateEngagement = async () => {
-    if (!newEngagementName || !selectedClientId) {
-      toast({ variant: "destructive", title: "Missing fields", description: "Please provide a name and select a client." });
+    if (!newEngagementName || selectedClientIds.length === 0) {
+      toast({ variant: "destructive", title: "Missing fields", description: "Please provide a name and select at least one client." });
       return;
     }
     try {
         await addDoc(collection(db, 'engagements'), {
             name: newEngagementName,
-            clientId: selectedClientId,
+            clientIds: selectedClientIds,
             timeline: initialTimelineData,
             progress: 0,
             currentStage: "Initial Consultation",
@@ -130,13 +128,24 @@ export default function CompanyDashboard() {
         toast({ title: "Engagement created!", description: `${newEngagementName} has been created.` });
         setOpen(false);
         setNewEngagementName("");
-        setSelectedClientId("");
+        setSelectedClientIds([]);
         fetchData(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not create engagement." });
         console.error(error)
     }
   }
+  
+  const handleClientSelection = (clientId: string, checked: boolean) => {
+    setSelectedClientIds(prev => {
+        if (checked) {
+            return [...prev, clientId];
+        } else {
+            return prev.filter(id => id !== clientId);
+        }
+    });
+  }
+
 
   if (loading) {
     return <div className="flex items-center justify-center h-screen"><LoaderCircle className="w-12 h-12 animate-spin text-primary" /></div>;
@@ -209,18 +218,27 @@ export default function CompanyDashboard() {
                                     <Label htmlFor="name" className="text-right">Name</Label>
                                     <Input id="name" value={newEngagementName} onChange={(e) => setNewEngagementName(e.target.value)} className="col-span-3" />
                                 </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="client" className="text-right">Client</Label>
-                                    <Select onValueChange={setSelectedClientId} value={selectedClientId}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Select a client" />
-                                        </SelectTrigger>
-                                        <SelectContent>
+                                <div className="grid grid-cols-4 items-start gap-4">
+                                    <Label htmlFor="client" className="text-right pt-2">Clients</Label>
+                                     <ScrollArea className="h-40 w-full rounded-md border col-span-3 p-4">
+                                        <div className="space-y-4">
                                             {clients.filter(c => c.approved).map(client => (
-                                                <SelectItem key={client.uid} value={client.uid}>{client.displayName}</SelectItem>
+                                                <div key={client.uid} className="flex items-center space-x-2">
+                                                    <Checkbox 
+                                                        id={`client-${client.uid}`} 
+                                                        onCheckedChange={(checked) => handleClientSelection(client.uid, !!checked)}
+                                                        checked={selectedClientIds.includes(client.uid)}
+                                                    />
+                                                    <Label htmlFor={`client-${client.uid}`} className="font-normal w-full">
+                                                        <div className="flex justify-between">
+                                                            <span>{client.displayName}</span>
+                                                            <span className="text-muted-foreground">{client.email}</span>
+                                                        </div>
+                                                    </Label>
+                                                </div>
                                             ))}
-                                        </SelectContent>
-                                    </Select>
+                                        </div>
+                                    </ScrollArea>
                                 </div>
                             </div>
                             <DialogFooter>
@@ -234,7 +252,7 @@ export default function CompanyDashboard() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Engagement Name</TableHead>
-                                <TableHead>Client</TableHead>
+                                <TableHead>Clients</TableHead>
                                 <TableHead>Action</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -242,7 +260,7 @@ export default function CompanyDashboard() {
                             {engagements.map(eng => (
                                 <TableRow key={eng.id}>
                                     <TableCell>{eng.name}</TableCell>
-                                    <TableCell>{eng.clientName}</TableCell>
+                                    <TableCell>{(eng.clientNames || []).join(', ')}</TableCell>
                                     <TableCell>
                                         <Link href={`/engagements/${eng.id}`} passHref>
                                             <Button variant="outline" size="sm">View/Edit</Button>

@@ -26,7 +26,7 @@ export default function ClientDashboard() {
     if (userProfile?.role === 'client' && user) {
       const fetchEngagements = async () => {
         setLoading(true);
-        const q = query(collection(db, 'engagements'), where('clientId', '==', user.uid));
+        const q = query(collection(db, 'engagements'), where('clientIds', 'array-contains', user.uid));
         const querySnapshot = await getDocs(q);
         const userEngagements = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Engagement));
         setEngagements(userEngagements);
