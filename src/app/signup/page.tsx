@@ -75,12 +75,15 @@ export default function SignUpPage() {
       await createUserProfile(user, user.displayName || 'Google User');
       router.push('/');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Failed to sign up with Google",
-        description: error.message,
-      });
-      setGoogleLoading(false);
+      if (error.code !== 'auth/popup-closed-by-user') {
+        toast({
+            variant: "destructive",
+            title: "Failed to sign up with Google",
+            description: error.message,
+        });
+      }
+    } finally {
+        setGoogleLoading(false);
     }
   };
 

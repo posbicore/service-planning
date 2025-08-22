@@ -45,12 +45,15 @@ export default function LoginPage() {
       await signInWithPopup(auth, googleProvider);
       router.push('/');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Failed to sign in with Google",
-        description: error.message,
-      });
-      setGoogleLoading(false);
+      if (error.code !== 'auth/popup-closed-by-user') {
+        toast({
+            variant: "destructive",
+            title: "Failed to sign in with Google",
+            description: error.message,
+        });
+      }
+    } finally {
+        setGoogleLoading(false);
     }
   };
 
