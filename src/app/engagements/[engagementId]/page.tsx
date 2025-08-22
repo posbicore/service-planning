@@ -27,7 +27,7 @@ export default function EngagementPage({ params }: { params: { engagementId: str
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!params.engagementId) return;
+    if (!params.engagementId || !userProfile) return;
 
     const fetchEngagement = async () => {
       setLoading(true);
