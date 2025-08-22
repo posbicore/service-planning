@@ -20,14 +20,14 @@ const statusColors = {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
-    if (data.startDate && data.expectedDate) {
+    if (data.startDate && data.endDate) {
         const startDate = format(new Date(data.startDate), "MMM d, yyyy");
-        const expectedDate = format(new Date(data.expectedDate), "MMM d, yyyy");
+        const endDate = format(new Date(data.endDate), "MMM d, yyyy");
         return (
           <div className="bg-background border border-border p-3 rounded-lg shadow-lg">
             <p className="font-bold text-foreground">{label}</p>
             <p className="text-sm text-muted-foreground">Start: {startDate}</p>
-            <p className="text-sm text-muted-foreground">End: {expectedDate}</p>
+            <p className="text-sm text-muted-foreground">End: {endDate}</p>
             <p className="text-sm text-muted-foreground capitalize">Status: {data.status}</p>
           </div>
         );
@@ -37,7 +37,17 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) {
-    const validStages = (stages || []).filter(stage => stage.startDate && stage.expectedDate && !isNaN(new Date(stage.startDate).getTime()) && !isNaN(new Date(stage.expectedDate).getTime()));
+    const validStages = (stages || []).map(stage => ({
+        ...stage,
+        // Prioritize actual dates, fall back to expected dates
+        startDate: stage.actualStartDate || stage.expectedStartDate,
+        endDate: stage.actualEndDate || stage.expectedEndDate,
+    })).filter(stage => 
+        stage.startDate && 
+        stage.endDate && 
+        !isNaN(new Date(stage.startDate).getTime()) && 
+        !isNaN(new Date(stage.endDate).getTime())
+    );
 
     if (validStages.length === 0) {
         return (
@@ -58,26 +68,28 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
     const sortedStages = [...validStages].sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
     
     const projectStart = Math.min(...sortedStages.map(s => new Date(s.startDate).getTime()));
-    const projectEnd = Math.max(...sortedStages.map(s => new Date(s.expectedDate).getTime()));
+    const projectEnd = Math.max(...sortedStages.map(s => new Date(s.endDate).getTime()));
     
     const dataForChart = sortedStages.map(stage => {
         const start = new Date(stage.startDate).getTime();
-        const end = new Date(stage.expectedDate).getTime();
+        const end = new Date(stage.endDate).getTime();
         return {
             title: stage.title,
             // 'offset' is the invisible bar pushing the visible one
             offset: start - projectStart,
             // 'duration' is the visible bar
-            duration: end - start,
+            duration: end > start ? end - start : 1, // ensure duration is at least 1ms to be visible
             // Keep original dates for tooltip
             startDate: stage.startDate,
-            expectedDate: stage.expectedDate,
+            endDate: stage.endDate,
             status: stage.status,
             fill: statusColors[stage.status] || statusColors.pending
         }
     });
 
     const todayOffset = new Date().getTime() - projectStart;
+    const isTodayVisible = todayOffset > 0 && todayOffset < (projectEnd - projectStart);
+
     return (
         <Card>
             <CardHeader>
@@ -108,9 +120,9 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'red', fontSize: 12 }} />
-                        <Bar dataKey="offset" stackId="a" fill="transparent" isAnimationActive={false} />
-                        <Bar dataKey="duration" stackId="a" isAnimationActive={false}>
+                        {isTodayVisible && <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'red', fontSize: 12 }} />}
+                        <Bar dataKey="offset" stackId="a" fillOpacity={0} isAnimationActive={false} />
+                        <Bar dataKey="duration" stackId="a" isAnimationActive={false} >
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}

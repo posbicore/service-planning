@@ -48,8 +48,8 @@ interface Engagement {
 }
 
 const initialTimelineData = [
-  { id: 1, title: 'Initial Consultation', startDate: new Date().toISOString(), expectedDate: new Date().toISOString(), status: 'pending', description: 'Kick-off meeting.', details: [], documents: [] },
-  { id: 2, title: 'Stage 1', startDate: new Date().toISOString(), expectedDate: new Date().toISOString(), status: 'pending', description: 'First stage of the project.', details: [], documents: [] },
+  { id: 1, title: 'Initial Consultation', expectedStartDate: new Date().toISOString(), expectedEndDate: new Date().toISOString(), status: 'pending', description: 'Kick-off meeting.', details: [], documents: [] },
+  { id: 2, title: 'Stage 1', expectedStartDate: new Date().toISOString(), expectedEndDate: new Date().toISOString(), status: 'pending', description: 'First stage of the project.', details: [], documents: [] },
 ];
 
 

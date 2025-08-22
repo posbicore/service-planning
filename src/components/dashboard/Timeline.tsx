@@ -18,8 +18,10 @@ import { cn } from '@/lib/utils';
 export type Stage = {
   id: number;
   title: string;
-  startDate: string;
-  expectedDate: string;
+  expectedStartDate: string;
+  expectedEndDate: string;
+  actualStartDate?: string;
+  actualEndDate?: string;
   status: 'completed' | 'in-progress' | 'pending' | 'waiting-for-client-feedback';
   description: string;
   details: string[];
@@ -50,11 +52,11 @@ const statusColors = {
 export default function Timeline({ stages, editable = false, onAddStage, onUpdateStage }: TimelineProps) {
   const [isAddOpen, setAddOpen] = useState(false);
   const [isEditOpen, setEditOpen] = useState(false);
-  const [newStage, setNewStage] = useState<Omit<Stage, 'id' | 'details' | 'documents'>>({
+  const [newStage, setNewStage] = useState<Omit<Stage, 'id' | 'details' | 'documents' | 'actualStartDate' | 'actualEndDate'>>({
     title: '',
     description: '',
-    startDate: '',
-    expectedDate: '',
+    expectedStartDate: '',
+    expectedEndDate: '',
     status: 'pending' as Stage['status'],
   });
   const [editingStage, setEditingStage] = useState<Stage | null>(null);
@@ -62,7 +64,7 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
   const handleAdd = () => {
     if (newStage.title && newStage.description) {
       onAddStage({ ...newStage, details: [], documents: [] });
-      setNewStage({ title: '', description: '', startDate: '', expectedDate: '', status: 'pending' });
+      setNewStage({ title: '', description: '', expectedStartDate: '', expectedEndDate: '', status: 'pending' });
       setAddOpen(false);
     }
   };
@@ -101,7 +103,7 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
     }
   }
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | undefined) => {
     if (!dateString) return "Pending";
     try {
         return format(new Date(dateString), "PPP");
@@ -140,30 +142,30 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                                 <Textarea id="description" value={newStage.description} onChange={e => setNewStage({...newStage, description: e.target.value})} className="col-span-3" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="start-date" className="text-right">Start Date</Label>
+                                <Label htmlFor="expected-start-date" className="text-right">Expected Start</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !newStage.startDate && "text-muted-foreground")}>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !newStage.expectedStartDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {newStage.startDate ? format(newStage.startDate, "PPP") : <span>Pick a date</span>}
+                                            {newStage.expectedStartDate ? format(newStage.expectedStartDate, "PPP") : <span>Pick a date</span>}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={newStage.startDate ? new Date(newStage.startDate) : undefined} onSelect={(date) => setNewStage({...newStage, startDate: date?.toISOString() ?? ''})} initialFocus />
+                                        <Calendar mode="single" selected={newStage.expectedStartDate ? new Date(newStage.expectedStartDate) : undefined} onSelect={(date) => setNewStage({...newStage, expectedStartDate: date?.toISOString() ?? ''})} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="expected-date" className="text-right">Expected Date</Label>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="expected-end-date" className="text-right">Expected End</Label>
                                  <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !newStage.expectedDate && "text-muted-foreground")}>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !newStage.expectedEndDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {newStage.expectedDate ? format(newStage.expectedDate, "PPP") : <span>Pick a date</span>}
+                                            {newStage.expectedEndDate ? format(newStage.expectedEndDate, "PPP") : <span>Pick a date</span>}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={newStage.expectedDate ? new Date(newStage.expectedDate) : undefined} onSelect={(date) => setNewStage({...newStage, expectedDate: date?.toISOString() ?? ''})} initialFocus />
+                                        <Calendar mode="single" selected={newStage.expectedEndDate ? new Date(newStage.expectedEndDate) : undefined} onSelect={(date) => setNewStage({...newStage, expectedEndDate: date?.toISOString() ?? ''})} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                             </div>
@@ -194,7 +196,7 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                 {/* Vertical line */}
                 <div className="absolute left-9 top-0 h-full w-0.5 bg-border -translate-x-1/2"></div>
                 
-                {stages.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()).map((stage) => (
+                {stages.sort((a, b) => new Date(a.expectedStartDate).getTime() - new Date(b.expectedStartDate).getTime()).map((stage) => (
                     <div key={stage.id} className="relative mb-8 last:mb-0">
                         <div className="absolute left-0 top-1 flex items-center">
                             <div className={`flex h-6 w-6 items-center justify-center rounded-full text-primary-foreground ${statusColors[stage.status]}`}>
@@ -204,9 +206,10 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                         </div>
 
                         <div className="pl-12 pt-8">
-                             <p className="text-sm text-muted-foreground mb-4">
-                                {formatDate(stage.startDate)} - {formatDate(stage.expectedDate)}
-                            </p>
+                             <div className="text-sm text-muted-foreground mb-4 space-y-1">
+                                <p><b>Expected:</b> {formatDate(stage.expectedStartDate)} - {formatDate(stage.expectedEndDate)}</p>
+                                <p><b>Actual:</b> {formatDate(stage.actualStartDate)} - {formatDate(stage.actualEndDate)}</p>
+                            </div>
                             
                             <Accordion type="single" collapsible className="w-full">
                                 <AccordionItem value={`item-${stage.id}`} className="border-none">
@@ -266,30 +269,58 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                                 <Textarea id="edit-desc" value={editingStage.description} onChange={e => setEditingStage({...editingStage, description: e.target.value})} className="col-span-3" />
                             </div>
                              <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="edit-start-date" className="text-right">Start Date</Label>
+                                <Label htmlFor="edit-expected-start-date" className="text-right">Expected Start</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.startDate && "text-muted-foreground")}>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.expectedStartDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {editingStage.startDate ? format(editingStage.startDate, "PPP") : <span>Pick a date</span>}
+                                            {editingStage.expectedStartDate ? format(editingStage.expectedStartDate, "PPP") : <span>Pick a date</span>}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={new Date(editingStage.startDate)} onSelect={(date) => setEditingStage({...editingStage, startDate: date?.toISOString() ?? ''})} initialFocus />
+                                        <Calendar mode="single" selected={new Date(editingStage.expectedStartDate)} onSelect={(date) => setEditingStage({...editingStage, expectedStartDate: date?.toISOString() ?? ''})} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                             </div>
                              <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="edit-expected-date" className="text-right">Expected Date</Label>
+                                <Label htmlFor="edit-expected-end-date" className="text-right">Expected End</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.expectedDate && "text-muted-foreground")}>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.expectedEndDate && "text-muted-foreground")}>
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {editingStage.expectedDate ? format(editingStage.expectedDate, "PPP") : <span>Pick a date</span>}
+                                            {editingStage.expectedEndDate ? format(editingStage.expectedEndDate, "PPP") : <span>Pick a date</span>}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={new Date(editingStage.expectedDate)} onSelect={(date) => setEditingStage({...editingStage, expectedDate: date?.toISOString() ?? ''})} initialFocus />
+                                        <Calendar mode="single" selected={new Date(editingStage.expectedEndDate)} onSelect={(date) => setEditingStage({...editingStage, expectedEndDate: date?.toISOString() ?? ''})} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-actual-start-date" className="text-right">Actual Start</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.actualStartDate && "text-muted-foreground")}>
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {editingStage.actualStartDate ? format(editingStage.actualStartDate, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar mode="single" selected={editingStage.actualStartDate ? new Date(editingStage.actualStartDate) : undefined} onSelect={(date) => setEditingStage({...editingStage, actualStartDate: date?.toISOString() ?? ''})} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-actual-end-date" className="text-right">Actual End</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant={"outline"} className={cn("col-span-3 justify-start text-left font-normal", !editingStage.actualEndDate && "text-muted-foreground")}>
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {editingStage.actualEndDate ? format(editingStage.actualEndDate, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar mode="single" selected={editingStage.actualEndDate ? new Date(editingStage.actualEndDate) : undefined} onSelect={(date) => setEditingStage({...editingStage, actualEndDate: date?.toISOString() ?? ''})} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                             </div>
