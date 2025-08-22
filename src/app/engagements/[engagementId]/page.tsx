@@ -22,16 +22,17 @@ interface Engagement {
 }
 
 export default function EngagementPage({ params }: { params: { engagementId: string } }) {
+  const { engagementId } = params;
   const { userProfile } = useAuth();
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!params.engagementId || !userProfile) return;
+    if (!engagementId || !userProfile) return;
 
     const fetchEngagement = async () => {
       setLoading(true);
-      const docRef = doc(db, 'engagements', params.engagementId);
+      const docRef = doc(db, 'engagements', engagementId);
       const docSnap = await getDoc(docRef);
 
       if (docSnap.exists()) {
@@ -49,7 +50,7 @@ export default function EngagementPage({ params }: { params: { engagementId: str
     };
 
     fetchEngagement();
-  }, [params.engagementId, userProfile]);
+  }, [engagementId, userProfile]);
 
   if (loading) {
     return (
