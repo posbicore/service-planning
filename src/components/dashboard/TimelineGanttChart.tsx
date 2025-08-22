@@ -19,40 +19,21 @@ const statusColors = {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
-    const startDate = format(new Date(data.startDate), "MMM d, yyyy");
-    const expectedDate = format(new Date(data.expectedDate), "MMM d, yyyy");
-    return (
-      <div className="bg-background border border-border p-3 rounded-lg shadow-lg">
-        <p className="font-bold text-foreground">{label}</p>
-        <p className="text-sm text-muted-foreground">Start: {startDate}</p>
-        <p className="text-sm text-muted-foreground">End: {expectedDate}</p>
-        <p className="text-sm text-muted-foreground capitalize">Status: {data.status}</p>
-      </div>
-    );
+    if (data.startDate && data.expectedDate) {
+        const startDate = format(new Date(data.startDate), "MMM d, yyyy");
+        const expectedDate = format(new Date(data.expectedDate), "MMM d, yyyy");
+        return (
+          <div className="bg-background border border-border p-3 rounded-lg shadow-lg">
+            <p className="font-bold text-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">Start: {startDate}</p>
+            <p className="text-sm text-muted-foreground">End: {expectedDate}</p>
+            <p className="text-sm text-muted-foreground capitalize">Status: {data.status}</p>
+          </div>
+        );
+    }
   }
   return null;
 };
-
-const CustomBar = (props: any) => {
-    const { fill, y, height, payload } = props;
-    
-    // Custom shape with correct x and width based on our data
-    const { startOffset, duration } = payload;
-    const { xScale } = props;
-    
-    // Ensure that startOffset and duration are valid numbers
-    if (xScale === undefined || isNaN(xScale(startOffset)) || isNaN(xScale(duration))) {
-        return null; // Don't render if values are invalid
-    }
-    
-    // The bar starts at the pixel value of its start date.
-    const newX = xScale(startOffset);
-    // The bar's width is the pixel difference between its end and start date.
-    const newWidth = xScale(startOffset + duration) - newX;
-
-    return <rect x={newX} y={y} width={newWidth} height={height} rx="4" ry="4" fill={fill} />;
-};
-
 
 export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) {
     const validStages = (stages || []).filter(stage => stage.startDate && stage.expectedDate && !isNaN(new Date(stage.startDate).getTime()) && !isNaN(new Date(stage.expectedDate).getTime()));
@@ -83,7 +64,9 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
         const end = new Date(stage.expectedDate).getTime();
         return {
             title: stage.title,
-            startOffset: start - projectStart,
+            // 'offset' is the invisible bar pushing the visible one
+            offset: start - projectStart,
+            // 'duration' is the visible bar
             duration: end - start,
             // Keep original dates for tooltip
             startDate: stage.startDate,
@@ -106,6 +89,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                         layout="vertical"
                         margin={{ top: 5, right: 30, left: 30, bottom: 5 }}
                         barCategoryGap="30%"
+                        stackOffset="expand" // Necessary for this type of Gantt
                     >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis 
@@ -123,7 +107,8 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <Bar dataKey="duration" shape={(props) => <CustomBar {...props} />} isAnimationActive={false}>
+                        <Bar dataKey="offset" stackId="a" fill="transparent" isAnimationActive={false} />
+                        <Bar dataKey="duration" stackId="a" isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}
