@@ -4,7 +4,7 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { type Stage } from './Timeline';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 interface TimelineGanttChartProps {
     stages: Stage[];
@@ -20,34 +20,43 @@ const statusColors = {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
-    if (data.startDate && data.endDate) {
-        const startDate = format(new Date(data.startDate), "MMM d, yyyy");
-        const endDate = format(new Date(data.endDate), "MMM d, yyyy");
-        return (
-          <div className="bg-background border border-border p-3 rounded-lg shadow-lg">
-            <p className="font-bold text-foreground">{label}</p>
-            <p className="text-sm text-muted-foreground">Start: {startDate}</p>
-            <p className="text-sm text-muted-foreground">End: {endDate}</p>
-            <p className="text-sm text-muted-foreground capitalize">Status: {data.status}</p>
-          </div>
-        );
-    }
+    const { expectedStart, expectedEnd, actualStart, actualEnd, status } = data;
+
+    return (
+        <div className="bg-background border border-border p-3 rounded-lg shadow-lg text-sm">
+            <p className="font-bold text-foreground mb-2">{label}</p>
+            {expectedStart && expectedEnd && (
+                 <div className='mb-2'>
+                    <p className="font-semibold text-muted-foreground">Expected</p>
+                    <p className="text-muted-foreground">Start: {format(new Date(expectedStart), "MMM d, yyyy")}</p>
+                    <p className="text-muted-foreground">End: {format(new Date(expectedEnd), "MMM d, yyyy")}</p>
+                 </div>
+            )}
+            {actualStart && actualEnd && (
+                 <div>
+                    <p className="font-semibold text-foreground">Actual</p>
+                    <p className="text-foreground">Start: {format(new Date(actualStart), "MMM d, yyyy")}</p>
+                    <p className="text-foreground">End: {format(new Date(actualEnd), "MMM d, yyyy")}</p>
+                 </div>
+            )}
+             <p className="text-sm text-muted-foreground capitalize mt-2">Status: {status}</p>
+        </div>
+    );
   }
   return null;
 };
 
+
 export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) {
-    const validStages = (stages || []).map(stage => ({
-        ...stage,
-        // Prioritize actual dates, fall back to expected dates
-        startDate: stage.actualStartDate || stage.expectedStartDate,
-        endDate: stage.actualEndDate || stage.expectedEndDate,
-    })).filter(stage => 
-        stage.startDate && 
-        stage.endDate && 
-        !isNaN(new Date(stage.startDate).getTime()) && 
-        !isNaN(new Date(stage.endDate).getTime())
-    );
+    const validStages = (stages || [])
+        .map(stage => ({
+            ...stage,
+            expectedStartDate: stage.expectedStartDate && isValid(new Date(stage.expectedStartDate)) ? new Date(stage.expectedStartDate).getTime() : null,
+            expectedEndDate: stage.expectedEndDate && isValid(new Date(stage.expectedEndDate)) ? new Date(stage.expectedEndDate).getTime() : null,
+            actualStartDate: stage.actualStartDate && isValid(new Date(stage.actualStartDate)) ? new Date(stage.actualStartDate).getTime() : null,
+            actualEndDate: stage.actualEndDate && isValid(new Date(stage.actualEndDate)) ? new Date(stage.actualEndDate).getTime() : null,
+        }))
+        .filter(stage => stage.expectedStartDate && stage.expectedEndDate);
 
     if (validStages.length === 0) {
         return (
@@ -65,23 +74,29 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
         )
     }
     
-    const sortedStages = [...validStages].sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    const sortedStages = [...validStages].sort((a,b) => a.expectedStartDate! - b.expectedStartDate!);
     
-    const projectStart = Math.min(...sortedStages.map(s => new Date(s.startDate).getTime()));
-    const projectEnd = Math.max(...sortedStages.map(s => new Date(s.endDate).getTime()));
-    
+    const allDates = sortedStages.flatMap(s => [s.expectedStartDate, s.expectedEndDate, s.actualStartDate, s.actualEndDate]).filter(d => d !== null) as number[];
+    const projectStart = Math.min(...allDates);
+    const projectEnd = Math.max(...allDates);
+
     const dataForChart = sortedStages.map(stage => {
-        const start = new Date(stage.startDate).getTime();
-        const end = new Date(stage.endDate).getTime();
+        const expectedStartOffset = stage.expectedStartDate! - projectStart;
+        const expectedDuration = stage.expectedEndDate! - stage.expectedStartDate!;
+        
+        const actualStartOffset = stage.actualStartDate ? stage.actualStartDate - projectStart : null;
+        const actualDuration = (stage.actualStartDate && stage.actualEndDate) ? stage.actualEndDate - stage.actualStartDate : null;
+
         return {
             title: stage.title,
-            // 'offset' is the invisible bar pushing the visible one
-            offset: start - projectStart,
-            // 'duration' is the visible bar
-            duration: end > start ? end - start : 1, // ensure duration is at least 1ms to be visible
-            // Keep original dates for tooltip
-            startDate: stage.startDate,
-            endDate: stage.endDate,
+            expectedOffset,
+            expectedDuration: expectedDuration > 0 ? expectedDuration : 1,
+            actualOffset,
+            actualDuration: actualDuration && actualDuration > 0 ? actualDuration : (actualDuration === 0 ? 1 : null),
+            expectedStart: stage.expectedStartDate,
+            expectedEnd: stage.expectedEndDate,
+            actualStart: stage.actualStartDate,
+            actualEnd: stage.actualEndDate,
             status: stage.status,
             fill: statusColors[stage.status] || statusColors.pending
         }
@@ -120,15 +135,39 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        {isTodayVisible && <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'red', fontSize: 12 }} />}
-                        <Bar dataKey="offset" stackId="a" fillOpacity={0} isAnimationActive={false} />
-                        <Bar dataKey="duration" stackId="a" isAnimationActive={false} >
+                        {isTodayVisible && <ReferenceLine x={todayOffset} stroke="hsl(var(--destructive))" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'hsl(var(--destructive))', fontSize: 12 }} />}
+                        
+                        {/* Invisible bar for total range to keep Y-axis consistent */}
+                        <Bar dataKey="expectedOffset" stackId="a" fillOpacity={0} isAnimationActive={false} />
+
+                        {/* Expected date range bar */}
+                        <Bar dataKey="expectedDuration" stackId="a" isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                                <Cell key={`cell-expected-${index}`} fill={entry.fill} opacity={0.3} />
+                            ))}
+                        </Bar>
+
+                        {/* This invisible bar is to push the actual bar to the right place */}
+                        <Bar dataKey="actualOffset" stackId="b" fillOpacity={0} isAnimationActive={false} />
+
+                        {/* Actual date range bar */}
+                        <Bar dataKey="actualDuration" stackId="b" isAnimationActive={false}>
+                            {dataForChart.map((entry, index) => (
+                                <Cell key={`cell-actual-${index}`} fill={entry.fill} />
                             ))}
                         </Bar>
                     </BarChart>
                 </ResponsiveContainer>
+                 <div className="flex justify-center items-center gap-6 mt-4 text-xs">
+                    <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-sm bg-muted-foreground opacity-30" />
+                        <span>Expected Timeline</span>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded-sm bg-muted-foreground" />
+                        <span>Actual Timeline</span>
+                    </div>
+                </div>
             </CardContent>
         </Card>
     )
