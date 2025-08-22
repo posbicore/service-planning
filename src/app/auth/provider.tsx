@@ -25,7 +25,6 @@ export function useAuth() {
 
 const unauthenticatedRoutes = ['/login', '/signup'];
 const serviceRoutes = ['/company'];
-// This now correctly identifies any page under /engagements as a client route.
 const clientRoutes = ['/']; 
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -63,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (authLoading || profileLoading) return;
 
     const isAuthRoute = unauthenticatedRoutes.includes(pathname);
+    const isEngagementRoute = pathname.startsWith('/engagements');
 
     // If user is not logged in
     if (!user) {
@@ -73,16 +73,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // At this point, user is logged in.
-    // If we are on a page that requires auth, but their firestore profile hasn't loaded or doesn't exist
     if (!userProfile) {
-        // If they are on an auth route, redirect them away to prevent issues.
-        // A new user might not have a profile yet, they get redirected to '/' by default after signup.
         if (isAuthRoute) {
              if (pathname === '/login') router.push('/');
              if (pathname === '/signup') router.push('/');
         }
-        // For other routes, we might wait or handle this case. For now, we'll let it pass
-        // to avoid loops, but ideally, all logged-in users should have a profile.
         return;
     }
 
@@ -97,23 +92,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     
     // Role-based access and approval status checks.
-    const isServiceRoute = serviceRoutes.some(route => pathname.startsWith(route));
-    const isClientRoute = clientRoutes.some(p => pathname === p || (p.endsWith('/') ? pathname.startsWith(p) : pathname.startsWith(p + '/')));
-    const isEngagementRoute = pathname.startsWith('/engagements');
-
-
     if (!userProfile.approved && pathname !== '/pending-approval') {
         router.push('/pending-approval');
         return;
     }
 
     if(userProfile.approved) {
-        if (userProfile.role === 'client' && isServiceRoute) {
-            router.push('/');
-        } else if (userProfile.role === 'service' && isClientRoute) {
-            router.push('/company');
-        } else if (userProfile.role === 'client' && isEngagementRoute) {
-           // Allow clients on engagement routes
+        const isServiceRoute = serviceRoutes.some(route => pathname.startsWith(route));
+        
+        // Exact match for client routes to avoid catching `/engagements`
+        const isClientOnlyRoute = clientRoutes.includes(pathname);
+
+        if (userProfile.role === 'client') {
+            if (isServiceRoute) {
+                router.push('/');
+            }
+        } else if (userProfile.role === 'service') {
+            // Service users can access engagements, so we skip the redirect if they are on an engagement page.
+            if (isClientOnlyRoute && !isEngagementRoute) {
+                router.push('/company');
+            }
         }
     }
 
