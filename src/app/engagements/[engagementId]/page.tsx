@@ -2,23 +2,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/app/auth/provider';
 import Header from '@/components/dashboard/Header';
 import ProgressTracker from '@/components/dashboard/ProgressTracker';
-import NextSteps from '@/components/dashboard/NextSteps';
+import NextSteps, { type Step } from '@/components/dashboard/NextSteps';
 import Timeline, { type Stage } from '@/components/dashboard/Timeline';
 import AiSuggestions from '@/components/dashboard/AiSuggestions';
 import { LoaderCircle } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 interface Engagement {
   id: string;
   name: string;
   clientId: string;
   timeline: Stage[];
-  // Add other engagement properties here
+  nextSteps: Step[];
 }
 
 export default function EngagementPage() {
@@ -27,31 +28,94 @@ export default function EngagementPage() {
   const { userProfile } = useAuth();
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchEngagement = async () => {
+    setLoading(true);
+    const docRef = doc(db, 'engagements', engagementId);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data() as Omit<Engagement, 'id'>;
+      // Security check: ensure the logged-in user is allowed to see this
+      if (userProfile?.role === 'client' && data.clientId !== userProfile.uid) {
+           setEngagement(null);
+      } else {
+          setEngagement({ 
+            id: docSnap.id, 
+            nextSteps: [], // default if not present
+            ...data 
+          });
+      }
+    } else {
+      setEngagement(null);
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
     if (!engagementId || !userProfile) return;
-
-    const fetchEngagement = async () => {
-      setLoading(true);
-      const docRef = doc(db, 'engagements', engagementId);
-      const docSnap = await getDoc(docRef);
-
-      if (docSnap.exists()) {
-        const data = docSnap.data() as Omit<Engagement, 'id'>;
-        // Security check: ensure the logged-in user is allowed to see this
-        if (userProfile?.role === 'client' && data.clientId !== userProfile.uid) {
-             setEngagement(null);
-        } else {
-            setEngagement({ id: docSnap.id, ...data });
-        }
-      } else {
-        setEngagement(null);
-      }
-      setLoading(false);
-    };
-
     fetchEngagement();
   }, [engagementId, userProfile]);
+
+  const handleAddStage = async (newStage: Omit<Stage, 'id'>) => {
+    if (!engagement) return;
+    try {
+        const updatedTimeline = [...engagement.timeline, { ...newStage, id: Date.now() }];
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { timeline: updatedTimeline });
+        toast({ title: "Stage added!", description: "The project timeline has been updated." });
+        fetchEngagement(); // Refresh data
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not add stage." });
+        console.error(error);
+    }
+  };
+
+  const handleAddStep = async (newStep: Omit<Step, 'id' | 'checked'>) => {
+    if (!engagement) return;
+    try {
+        const updatedSteps = [...(engagement.nextSteps || []), { ...newStep, id: `step-${Date.now()}`, checked: false }];
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { nextSteps: updatedSteps });
+        toast({ title: "Next step added!" });
+        fetchEngagement(); // Refresh data
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not add step." });
+        console.error(error);
+    }
+  };
+
+  const handleDeleteStep = async (stepId: string) => {
+    if (!engagement) return;
+    try {
+        const updatedSteps = engagement.nextSteps.filter(step => step.id !== stepId);
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { nextSteps: updatedSteps });
+        toast({ title: "Step removed!" });
+        fetchEngagement(); // Refresh data
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not remove step." });
+        console.error(error);
+    }
+  }
+
+  const handleStepCheck = async (stepId: string, checked: boolean) => {
+    if (!engagement) return;
+    try {
+        const updatedSteps = engagement.nextSteps.map(step => 
+            step.id === stepId ? { ...step, checked } : step
+        );
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { nextSteps: updatedSteps });
+        toast({ title: "Step updated!" });
+        fetchEngagement(); // Refresh data
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not update step." });
+        console.error(error);
+    }
+  };
+
 
   if (loading) {
     return (
@@ -81,11 +145,21 @@ export default function EngagementPage() {
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">
             <ProgressTracker progress={progress} currentStage={currentStage?.title} />
-            <NextSteps editable={isCompanyUser} />
+            <NextSteps 
+              steps={engagement.nextSteps || []}
+              editable={isCompanyUser}
+              onAddStep={handleAddStep}
+              onDeleteStep={handleDeleteStep}
+              onStepCheck={handleStepCheck}
+            />
             <AiSuggestions />
           </div>
           <div className="lg:col-span-2">
-            <Timeline stages={engagement.timeline} editable={isCompanyUser} />
+            <Timeline 
+                stages={engagement.timeline} 
+                editable={isCompanyUser}
+                onAddStage={handleAddStage}
+            />
           </div>
         </div>
       </main>

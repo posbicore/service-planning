@@ -1,8 +1,14 @@
-import { CheckCircle2, CircleDashed, Clock, FileText, Download, Edit, PlusCircle } from 'lucide-react';
+
+import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { useState } from 'react';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Textarea } from './ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export type Stage = {
   id: number;
@@ -17,6 +23,7 @@ export type Stage = {
 interface TimelineProps {
   stages: Stage[];
   editable?: boolean;
+  onAddStage: (newStage: Omit<Stage, 'id'>) => void;
 }
 
 const statusIcons = {
@@ -31,14 +38,23 @@ const statusColors = {
   pending: 'bg-muted-foreground',
 };
 
-const statusBadgeVariant = {
-    completed: 'secondary',
-    'in-progress': 'default',
-    pending: 'outline',
-} as const;
+export default function Timeline({ stages, editable = false, onAddStage }: TimelineProps) {
+  const [open, setOpen] = useState(false);
+  const [newStage, setNewStage] = useState({
+    title: '',
+    description: '',
+    date: 'Pending',
+    status: 'pending' as Stage['status'],
+  });
 
+  const handleAdd = () => {
+    if (newStage.title && newStage.description) {
+      onAddStage({ ...newStage, details: [], documents: [] });
+      setNewStage({ title: '', description: '', date: 'Pending', status: 'pending' });
+      setOpen(false);
+    }
+  };
 
-export default function Timeline({ stages, editable = false }: TimelineProps) {
   return (
     <Card className="shadow-lg">
         <CardHeader className="flex flex-row justify-between items-start">
@@ -47,10 +63,45 @@ export default function Timeline({ stages, editable = false }: TimelineProps) {
                 <CardDescription>Key milestones and progress for your service.</CardDescription>
             </div>
             {editable && (
-                <Button variant="outline" size="sm">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Stage
-                </Button>
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Stage
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Add New Timeline Stage</DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="title" className="text-right">Title</Label>
+                                <Input id="title" value={newStage.title} onChange={e => setNewStage({...newStage, title: e.target.value})} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="description" className="text-right">Description</Label>
+                                <Textarea id="description" value={newStage.description} onChange={e => setNewStage({...newStage, description: e.target.value})} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="status" className="text-right">Status</Label>
+                                <Select onValueChange={(value: Stage['status']) => setNewStage({...newStage, status: value})} value={newStage.status}>
+                                    <SelectTrigger className='col-span-3'>
+                                        <SelectValue placeholder="Select status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="pending">Pending</SelectItem>
+                                        <SelectItem value="in-progress">In Progress</SelectItem>
+                                        <SelectItem value="completed">Completed</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button onClick={handleAdd}>Add Stage</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             )}
         </CardHeader>
         <CardContent>
@@ -58,7 +109,7 @@ export default function Timeline({ stages, editable = false }: TimelineProps) {
                 {/* Vertical line */}
                 <div className="absolute left-9 top-0 h-full w-0.5 bg-border -translate-x-1/2"></div>
                 
-                {stages.map((stage, index) => (
+                {stages.map((stage) => (
                     <div key={stage.id} className="relative mb-8 last:mb-0">
                         <div className="absolute left-0 top-1 flex items-center">
                             <div className={`flex h-6 w-6 items-center justify-center rounded-full text-primary-foreground ${statusColors[stage.status]}`}>
