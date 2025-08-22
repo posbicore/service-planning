@@ -2,8 +2,8 @@
 'use client';
 
 import { useState } from 'react';
-import { createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '@/lib/firebase';
+import { createUserWithEmailAndPassword, signInWithPopup, updateProfile } from 'firebase/auth';
+import { auth, db, googleProvider } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,15 +14,31 @@ import { LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ServiceViewIcon, GoogleIcon } from '@/components/icons';
 import { Separator } from '@/components/ui/separator';
+import { doc, setDoc } from 'firebase/firestore';
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+
+  const createUserProfile = async (user: any, name: string) => {
+    if (!user) return;
+    const userRef = doc(db, 'users', user.uid);
+    const userData = {
+      uid: user.uid,
+      email: user.email,
+      displayName: name,
+      photoURL: user.photoURL,
+      role: 'client',
+      approved: false,
+    };
+    await setDoc(userRef, userData);
+  };
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +52,10 @@ export default function SignUpPage() {
     }
     setLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+      await updateProfile(user, { displayName });
+      await createUserProfile(user, displayName);
       router.push('/');
     } catch (error: any) {
       toast({
@@ -51,7 +70,9 @@ export default function SignUpPage() {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      await createUserProfile(user, user.displayName || 'Google User');
       router.push('/');
     } catch (error: any) {
       toast({
@@ -75,6 +96,17 @@ export default function SignUpPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignUp} className="space-y-4">
+             <div className="space-y-2">
+              <Label htmlFor="displayName">Full Name</Label>
+              <Input
+                id="displayName"
+                type="text"
+                placeholder="John Doe"
+                required
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input

@@ -1,0 +1,92 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/app/auth/provider';
+import Header from '@/components/dashboard/Header';
+import ProgressTracker from '@/components/dashboard/ProgressTracker';
+import NextSteps from '@/components/dashboard/NextSteps';
+import Timeline, { type Stage } from '@/components/dashboard/Timeline';
+import AiSuggestions from '@/components/dashboard/AiSuggestions';
+import { LoaderCircle } from 'lucide-react';
+import { notFound } from 'next/navigation';
+
+interface Engagement {
+  id: string;
+  name: string;
+  clientId: string;
+  timeline: Stage[];
+  // Add other engagement properties here
+}
+
+export default function EngagementPage({ params }: { params: { engagementId: string } }) {
+  const { userProfile } = useAuth();
+  const [engagement, setEngagement] = useState<Engagement | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!params.engagementId) return;
+
+    const fetchEngagement = async () => {
+      setLoading(true);
+      const docRef = doc(db, 'engagements', params.engagementId);
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        const data = docSnap.data() as Omit<Engagement, 'id'>;
+        // Security check: ensure the logged-in user is allowed to see this
+        if (userProfile?.role === 'client' && data.clientId !== userProfile.uid) {
+             setEngagement(null);
+        } else {
+            setEngagement({ id: docSnap.id, ...data });
+        }
+      } else {
+        setEngagement(null);
+      }
+      setLoading(false);
+    };
+
+    fetchEngagement();
+  }, [params.engagementId, userProfile]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <LoaderCircle className="w-12 h-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!engagement) {
+    return notFound();
+  }
+
+  const completedStages = engagement.timeline.filter(stage => stage.status === 'completed').length;
+  const totalStages = engagement.timeline.length;
+  const progress = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
+  const currentStage = engagement.timeline.find(stage => stage.status === 'in-progress');
+  const isCompanyUser = userProfile?.role === 'service';
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
+      <Header />
+      <main className="flex-1 w-full max-w-7xl mx-auto p-4 md:p-8">
+        <div className="mb-6">
+            <h1 className="text-3xl font-bold">{engagement.name}</h1>
+        </div>
+        <div className="grid gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-1 flex flex-col gap-8">
+            <ProgressTracker progress={progress} currentStage={currentStage?.title} />
+            <NextSteps editable={isCompanyUser} />
+            <AiSuggestions />
+          </div>
+          <div className="lg:col-span-2">
+            <Timeline stages={engagement.timeline} editable={isCompanyUser} />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

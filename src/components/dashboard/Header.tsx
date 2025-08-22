@@ -13,15 +13,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ServiceViewIcon } from "@/components/icons";
-import { User, Settings, LifeBuoy, LogOut } from 'lucide-react';
+import { User, Settings, LifeBuoy, LogOut, LayoutDashboard, Building } from 'lucide-react';
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/app/auth/provider";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Header() {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
+  const router = useRouter();
   
   const handleSignOut = () => {
     auth.signOut();
+    router.push('/login');
   };
 
   return (
@@ -45,7 +49,7 @@ export default function Header() {
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">Client Name</p>
+                <p className="text-sm font-medium leading-none">{user?.displayName}</p>
                 <p className="text-xs leading-none text-muted-foreground">
                   {user?.email}
                 </p>
@@ -57,6 +61,21 @@ export default function Header() {
                 <User className="mr-2 h-4 w-4" />
                 <span>Profile</span>
               </DropdownMenuItem>
+              {userProfile?.role === 'service' ? (
+                <Link href="/company" passHref>
+                  <DropdownMenuItem>
+                    <Building className="mr-2 h-4 w-4" />
+                    <span>Company Dashboard</span>
+                  </DropdownMenuItem>
+                </Link>
+              ) : (
+                 <Link href="/" passHref>
+                  <DropdownMenuItem>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <span>My Engagements</span>
+                  </DropdownMenuItem>
+                </Link>
+              )}
               <DropdownMenuItem>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Settings</span>
