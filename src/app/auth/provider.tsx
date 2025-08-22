@@ -26,7 +26,7 @@ export function useAuth() {
 const unauthenticatedRoutes = ['/login', '/signup'];
 const serviceRoutes = ['/company'];
 // This now correctly identifies any page under /engagements as a client route.
-const clientRoutes = ['/', '/engagements']; 
+const clientRoutes = ['/']; 
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -99,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Role-based access and approval status checks.
     const isServiceRoute = serviceRoutes.some(route => pathname.startsWith(route));
     const isClientRoute = clientRoutes.some(p => pathname === p || (p.endsWith('/') ? pathname.startsWith(p) : pathname.startsWith(p + '/')));
+    const isEngagementRoute = pathname.startsWith('/engagements');
 
 
     if (!userProfile.approved && pathname !== '/pending-approval') {
@@ -111,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             router.push('/');
         } else if (userProfile.role === 'service' && isClientRoute) {
             router.push('/company');
+        } else if (userProfile.role === 'client' && isEngagementRoute) {
+           // Allow clients on engagement routes
         }
     }
 
