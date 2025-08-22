@@ -34,15 +34,17 @@ export default function Header() {
     setTheme(theme === 'dark' ? 'light' : 'dark');
   }
 
+  const homePath = userProfile?.role === 'service' ? '/company' : '/';
+
   return (
     <header className="border-b bg-card">
       <div className="flex h-16 items-center justify-between px-4 md:px-8 max-w-7xl mx-auto">
-        <div className="flex items-center gap-3">
+        <Link href={homePath} className="flex items-center gap-3">
           <ServiceViewIcon className="h-8 w-8 text-primary" />
           <h1 className="text-xl font-bold text-foreground font-headline">
             ServiceView
           </h1>
-        </div>
+        </Link>
         <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={toggleTheme}>
                 <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
