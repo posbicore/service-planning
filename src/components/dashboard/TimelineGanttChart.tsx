@@ -89,7 +89,6 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                         layout="vertical"
                         margin={{ top: 5, right: 30, left: 30, bottom: 5 }}
                         barCategoryGap="30%"
-                        stackOffset="expand" // Necessary for this type of Gantt
                     >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                         <XAxis 
