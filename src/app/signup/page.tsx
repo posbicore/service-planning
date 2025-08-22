@@ -14,7 +14,7 @@ import { LoaderCircle } from 'lucide-react';
 import Link from 'next/link';
 import { ServiceViewIcon, GoogleIcon } from '@/components/icons';
 import { Separator } from '@/components/ui/separator';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('');
@@ -29,15 +29,19 @@ export default function SignUpPage() {
   const createUserProfile = async (user: any, name: string) => {
     if (!user) return;
     const userRef = doc(db, 'users', user.uid);
-    const userData = {
-      uid: user.uid,
-      email: user.email,
-      displayName: name,
-      photoURL: user.photoURL,
-      role: 'client',
-      approved: false,
-    };
-    await setDoc(userRef, userData);
+    const docSnap = await getDoc(userRef);
+
+    if (!docSnap.exists()) {
+        const userData = {
+            uid: user.uid,
+            email: user.email,
+            displayName: name,
+            photoURL: user.photoURL,
+            role: 'client',
+            approved: false,
+        };
+        await setDoc(userRef, userData);
+    }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
