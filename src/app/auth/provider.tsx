@@ -30,14 +30,17 @@ const clientRoutes = ['/', '/engagements'];
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUser(user);
+      setAuthLoading(false);
       if (user) {
+        setProfileLoading(true);
         const userDocRef = doc(db, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
@@ -45,17 +48,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           setUserProfile(null);
         }
+        setProfileLoading(false);
       } else {
         setUserProfile(null);
+        setProfileLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (loading) return;
+    if (authLoading || profileLoading) return;
 
     const isAuthRoute = unauthenticatedRoutes.includes(pathname);
 
@@ -67,18 +71,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // If user is logged in, but we are still fetching their profile
+    // At this point, user is logged in.
+    // If we are on a page that requires auth, but their firestore profile hasn't loaded or doesn't exist
     if (!userProfile) {
-        // If we are on a page that requires auth, wait.
-        if (!isAuthRoute) {
-            return;
+        // If they are on an auth route, redirect them away to prevent issues.
+        // A new user might not have a profile yet, they get redirected to '/' by default after signup.
+        if (isAuthRoute) {
+             if (pathname === '/login') router.push('/');
+             if (pathname === '/signup') router.push('/');
         }
+        // For other routes, we might wait or handle this case. For now, we'll let it pass
+        // to avoid loops, but ideally, all logged-in users should have a profile.
+        return;
     }
 
-    // At this point, user is logged in.
-    // If they are on an auth route, redirect them to their dashboard.
+    // At this point, user is logged in AND has a profile.
     if (isAuthRoute) {
-      if (userProfile?.role === 'service') {
+      if (userProfile.role === 'service') {
         router.push('/company');
       } else {
         router.push('/');
@@ -86,33 +95,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     
-    // At this point, user is logged in and on an authenticated route.
-    // We need to check for role-based access and approval status.
-    if (userProfile) {
-        const isServiceRoute = serviceRoutes.some(route => pathname.startsWith(route));
-        const isClientRoute = clientRoutes.includes(pathname) || pathname.startsWith('/engagements');
+    // Role-based access and approval status checks.
+    const isServiceRoute = serviceRoutes.some(route => pathname.startsWith(route));
+    const isClientRoute = clientRoutes.includes(pathname) || pathname.startsWith('/engagements');
 
-        if (!userProfile.approved && pathname !== '/pending-approval') {
-            router.push('/pending-approval');
-            return;
-        }
+    if (!userProfile.approved && pathname !== '/pending-approval') {
+        router.push('/pending-approval');
+        return;
+    }
 
-        if(userProfile.approved) {
-            if (userProfile.role === 'client' && isServiceRoute) {
-                router.push('/');
-            } else if (userProfile.role === 'service' && isClientRoute) {
-                router.push('/company');
-            }
+    if(userProfile.approved) {
+        if (userProfile.role === 'client' && isServiceRoute) {
+            router.push('/');
+        } else if (userProfile.role === 'service' && isClientRoute) {
+            router.push('/company');
         }
     }
 
-  }, [user, userProfile, loading, router, pathname]);
+  }, [user, userProfile, authLoading, profileLoading, router, pathname]);
 
-  // Show a global loader while we are resolving auth state
-  // or if the user is logged in but we haven't fetched their profile yet on a protected route.
-  const showLoader = loading || (!userProfile && !!user && !unauthenticatedRoutes.includes(pathname));
-
-  if (showLoader) {
+  if (authLoading || profileLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
         <LoaderCircle className="w-12 h-12 animate-spin text-primary" />
