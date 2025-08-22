@@ -55,6 +55,7 @@ export default function EngagementPage() {
                 engagementData = { 
                     id: docSnap.id, 
                     nextSteps: data.nextSteps || [],
+                    clientIds: data.clientIds || [],
                     ...data 
                 };
             }
@@ -228,7 +229,7 @@ export default function EngagementPage() {
             {isCompanyUser && (
                 <ManageClients
                     allClients={clients}
-                    assignedClientIds={engagement.clientIds}
+                    assignedClientIds={engagement.clientIds || []}
                     onUpdateClients={handleUpdateClients}
                 />
             )}

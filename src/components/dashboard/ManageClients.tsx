@@ -26,9 +26,9 @@ interface ManageClientsProps {
 
 export default function ManageClients({ allClients, assignedClientIds, onUpdateClients }: ManageClientsProps) {
   const [open, setOpen] = useState(false);
-  const [selectedClientIds, setSelectedClientIds] = useState<string[]>(assignedClientIds);
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>(assignedClientIds || []);
 
-  const assignedClients = allClients.filter(client => assignedClientIds.includes(client.uid));
+  const assignedClients = allClients.filter(client => (assignedClientIds || []).includes(client.uid));
 
   const handleClientSelection = (clientId: string, checked: boolean) => {
     setSelectedClientIds(prev => {
@@ -48,7 +48,7 @@ export default function ManageClients({ allClients, assignedClientIds, onUpdateC
   const onOpenChange = (isOpen: boolean) => {
     if (isOpen) {
         // Reset selections to current state when opening dialog
-        setSelectedClientIds(assignedClientIds);
+        setSelectedClientIds(assignedClientIds || []);
     }
     setOpen(isOpen);
   }
