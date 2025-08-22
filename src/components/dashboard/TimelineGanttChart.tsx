@@ -34,7 +34,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) {
-    if (!stages || stages.length === 0) {
+    const validStages = (stages || []).filter(stage => stage.startDate && stage.expectedDate && !isNaN(new Date(stage.startDate).getTime()) && !isNaN(new Date(stage.expectedDate).getTime()));
+
+    if (validStages.length === 0) {
         return (
              <Card>
                 <CardHeader>
@@ -43,14 +45,14 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                 </CardHeader>
                 <CardContent>
                     <div className='flex items-center justify-center h-48'>
-                        <p className='text-muted-foreground'>No timeline stages have been added yet.</p>
+                        <p className='text-muted-foreground'>No timeline stages with valid dates have been added yet.</p>
                     </div>
                 </CardContent>
             </Card>
         )
     }
     
-    const sortedStages = [...stages].sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    const sortedStages = [...validStages].sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
     
     const data = sortedStages.map(stage => {
         const start = new Date(stage.startDate).getTime();
@@ -81,7 +83,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                 <CardDescription>A Gantt chart showing the project schedule.</CardDescription>
             </CardHeader>
             <CardContent>
-                <ResponsiveContainer width="100%" height={stages.length * 50 + 50}>
+                <ResponsiveContainer width="100%" height={validStages.length * 50 + 50}>
                     <BarChart
                         data={dataForChart}
                         layout="vertical"
