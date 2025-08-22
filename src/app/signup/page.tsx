@@ -15,18 +15,20 @@ import Link from 'next/link';
 import { ServiceViewIcon, GoogleIcon } from '@/components/icons';
 import { Separator } from '@/components/ui/separator';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [role, setRole] = useState<'client' | 'service'>('client');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
-  const createUserProfile = async (user: any, name: string) => {
+  const createUserProfile = async (user: any, name: string, selectedRole: 'client' | 'service') => {
     if (!user) return;
     const userRef = doc(db, 'users', user.uid);
     const docSnap = await getDoc(userRef);
@@ -37,8 +39,8 @@ export default function SignUpPage() {
             email: user.email,
             displayName: name,
             photoURL: user.photoURL,
-            role: 'client',
-            approved: false,
+            role: selectedRole,
+            approved: selectedRole === 'client', // Auto-approve clients
         };
         await setDoc(userRef, userData);
     }
@@ -59,8 +61,8 @@ export default function SignUpPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
       await updateProfile(user, { displayName });
-      await createUserProfile(user, displayName);
-      router.push('/');
+      await createUserProfile(user, displayName, role);
+      router.push(role === 'client' ? '/' : '/pending-approval');
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -76,7 +78,9 @@ export default function SignUpPage() {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
-      await createUserProfile(user, user.displayName || 'Google User');
+      // For Google Sign-in, we need to know the role. We'll default to client.
+      // A better UX would be to ask for the role after Google sign-in if it's the first time.
+      await createUserProfile(user, user.displayName || 'Google User', 'client');
       router.push('/');
     } catch (error: any) {
       if (error.code !== 'auth/popup-closed-by-user') {
@@ -92,7 +96,7 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background">
+    <div className="flex items-center justify-center min-h-screen bg-background py-12">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className="flex justify-center items-center gap-3 mb-2">
@@ -103,6 +107,19 @@ export default function SignUpPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignUp} className="space-y-4">
+            <div className="space-y-2">
+                <Label>I am a...</Label>
+                <RadioGroup defaultValue="client" onValueChange={(value) => setRole(value as 'client' | 'service')} className="flex gap-4">
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="client" id="r-client" />
+                        <Label htmlFor="r-client" className='font-normal'>Client</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="service" id="r-service" />
+                        <Label htmlFor="r-service" className='font-normal'>Service Provider</Label>
+                    </div>
+                </RadioGroup>
+            </div>
              <div className="space-y-2">
               <Label htmlFor="displayName">Full Name</Label>
               <Input

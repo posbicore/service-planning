@@ -71,10 +71,12 @@ export default function Header() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Profile</span>
-                </DropdownMenuItem>
+                <Link href="/profile" passHref>
+                  <DropdownMenuItem>
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                  </DropdownMenuItem>
+                </Link>
                 {userProfile?.role === 'service' ? (
                     <Link href="/company" passHref>
                     <DropdownMenuItem>

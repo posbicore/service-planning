@@ -15,9 +15,10 @@ interface UserProfile {
   photoURL: string | null;
   role: 'service' | 'client';
   approved: boolean;
+  companyName?: string;
 }
 
-const AuthContext = createContext<{ user: User | null; userProfile: UserProfile | null }>({ user: null, userProfile: null });
+const AuthContext = createContext<{ user: User | null; userProfile: UserProfile | null; loading: boolean; }>({ user: null, userProfile: null, loading: true });
 
 export function useAuth() {
   return useContext(AuthContext);
@@ -26,6 +27,7 @@ export function useAuth() {
 const unauthenticatedRoutes = ['/login', '/signup'];
 const serviceRoutes = ['/company'];
 const clientRoutes = ['/']; 
+const authenticatedRoutes = ['/profile', '/pending-approval'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -62,11 +64,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (authLoading || profileLoading) return;
 
     const isAuthRoute = unauthenticatedRoutes.includes(pathname);
+    const isGenericAuthenticatedRoute = authenticatedRoutes.includes(pathname);
     const isEngagementRoute = pathname.startsWith('/engagements');
 
     // If user is not logged in
     if (!user) {
-      if (!isAuthRoute) {
+      if (!isAuthRoute && !isGenericAuthenticatedRoute) {
+        router.push('/login');
+      } else if (isGenericAuthenticatedRoute) {
         router.push('/login');
       }
       return;
@@ -92,8 +97,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     
     // Role-based access and approval status checks.
-    if (!userProfile.approved && pathname !== '/pending-approval') {
+    if (!userProfile.approved && !isGenericAuthenticatedRoute) {
         router.push('/pending-approval');
+        return;
+    }
+
+    if(userProfile.approved && pathname === '/pending-approval') {
+         if (userProfile.role === 'service') {
+            router.push('/company');
+        } else {
+            router.push('/');
+        }
         return;
     }
 
@@ -117,7 +131,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   }, [user, userProfile, authLoading, profileLoading, router, pathname]);
 
-  if (authLoading || profileLoading) {
+  const loading = authLoading || profileLoading;
+
+  if (loading && !unauthenticatedRoutes.includes(pathname)) {
     return (
       <div className="flex items-center justify-center h-screen">
         <LoaderCircle className="w-12 h-12 animate-spin text-primary" />
@@ -126,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, userProfile }}>
+    <AuthContext.Provider value={{ user, userProfile, loading }}>
       {children}
     </AuthContext.Provider>
   );
