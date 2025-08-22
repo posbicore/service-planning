@@ -1,7 +1,7 @@
 
 'use client'
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import { type Stage } from './Timeline';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
@@ -109,7 +109,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                         <Bar dataKey="startOffset" stackId="a" fill="transparent" isAnimationActive={false} />
                         <Bar dataKey="duration" stackId="a" radius={[4, 4, 4, 4]} isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
-                                <rect key={`cell-${index}`} fill={entry.fill} {...entry} />
+                                <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}
                         </Bar>
                     </BarChart>
