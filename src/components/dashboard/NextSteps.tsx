@@ -44,7 +44,7 @@ export default function NextSteps({ steps, editable = false, onAddStep, onDelete
                 <ClipboardList className="w-6 h-6 text-primary" />
             </div>
             <div>
-                <CardTitle className="text-xl font-headline">Your Next Steps</CardTitle>
+                <CardTitle className="text-xl font-headline">Next Steps</CardTitle>
                 <CardDescription>Actions required to keep the project moving.</CardDescription>
             </div>
         </div>
