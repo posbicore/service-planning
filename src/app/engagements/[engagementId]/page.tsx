@@ -19,6 +19,8 @@ interface Engagement {
   name: string;
   clientId: string;
   timeline: Stage[];
+  progress: number;
+  currentStage: string;
   nextSteps: Step[];
 }
 
@@ -78,8 +80,19 @@ export default function EngagementPage() {
         const updatedTimeline = engagement.timeline.map(stage => 
             stage.id === updatedStage.id ? updatedStage : stage
         );
+
+        const completedStages = updatedTimeline.filter(stage => stage.status === 'completed').length;
+        const totalStages = updatedTimeline.length;
+        const progress = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
+        const currentStage = updatedTimeline.find(stage => stage.status === 'in-progress')?.title || engagement.currentStage;
+
         const engagementRef = doc(db, 'engagements', engagementId);
-        await updateDoc(engagementRef, { timeline: updatedTimeline });
+        await updateDoc(engagementRef, { 
+            timeline: updatedTimeline,
+            progress,
+            currentStage
+        });
+
         toast({ title: "Stage updated!", description: "The project timeline has been updated." });
         fetchEngagement(); // Refresh data
     } catch (error) {
@@ -145,10 +158,6 @@ export default function EngagementPage() {
     return notFound();
   }
 
-  const completedStages = engagement.timeline.filter(stage => stage.status === 'completed').length;
-  const totalStages = engagement.timeline.length;
-  const progress = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
-  const currentStage = engagement.timeline.find(stage => stage.status === 'in-progress');
   const isCompanyUser = userProfile?.role === 'service';
 
   return (
@@ -160,7 +169,7 @@ export default function EngagementPage() {
         </div>
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">
-            <ProgressTracker progress={progress} currentStage={currentStage?.title} />
+            <ProgressTracker progress={engagement.progress} currentStage={engagement.currentStage} />
             <NextSteps 
               steps={engagement.nextSteps || []}
               editable={isCompanyUser}
@@ -183,3 +192,5 @@ export default function EngagementPage() {
     </div>
   );
 }
+
+    
