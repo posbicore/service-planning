@@ -140,6 +140,20 @@ export default function EngagementPage() {
     }
   };
 
+   const handleDeleteStage = async (stageId: number) => {
+    if (!engagement) return;
+    try {
+      const updatedTimeline = engagement.timeline.filter(stage => stage.id !== stageId);
+      const engagementRef = doc(db, 'engagements', engagementId);
+      await updateDoc(engagementRef, { timeline: updatedTimeline });
+      toast({ title: "Stage deleted!", description: "The project timeline has been updated." });
+      fetchEngagementAndClients(); // Refresh data
+    } catch (error) {
+      toast({ variant: "destructive", title: "Error", description: "Could not delete stage." });
+      console.error(error);
+    }
+  };
+
   const handleAddStep = async (newStep: Omit<Step, 'id' | 'checked'>) => {
     if (!engagement) return;
     try {
@@ -246,6 +260,7 @@ export default function EngagementPage() {
                 editable={isCompanyUser}
                 onAddStage={handleAddStage}
                 onUpdateStage={handleUpdateStage}
+                onDeleteStage={handleDeleteStage}
             />
           </div>
         </div>
@@ -253,5 +268,3 @@ export default function EngagementPage() {
     </div>
   );
 }
-
-    

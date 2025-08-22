@@ -3,6 +3,17 @@ import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle, Trash2, 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
@@ -33,6 +44,7 @@ interface TimelineProps {
   editable?: boolean;
   onAddStage: (newStage: Omit<Stage, 'id'>) => void;
   onUpdateStage: (updatedStage: Stage) => void;
+  onDeleteStage: (stageId: number) => void;
 }
 
 const statusIcons = {
@@ -49,7 +61,7 @@ const statusColors = {
   'waiting-for-client-feedback': 'bg-red-500',
 };
 
-export default function Timeline({ stages, editable = false, onAddStage, onUpdateStage }: TimelineProps) {
+export default function Timeline({ stages, editable = false, onAddStage, onUpdateStage, onDeleteStage }: TimelineProps) {
   const [isAddOpen, setAddOpen] = useState(false);
   const [isEditOpen, setEditOpen] = useState(false);
   const [newStage, setNewStage] = useState<Omit<Stage, 'id' | 'details' | 'documents' | 'actualStartDate' | 'actualEndDate'>>({
@@ -218,9 +230,32 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
                                             <p className="text-sm text-muted-foreground max-w-prose">{stage.description}</p>
                                             <div className="flex items-center">
                                                 {editable && (
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 mr-1" onClick={() => handleEditClick(stage)}>
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
+                                                    <>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild>
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive">
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader>
+                                                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                                    <AlertDialogDescription>
+                                                                        This action cannot be undone. This will permanently delete the stage titled "{stage.title}".
+                                                                    </AlertDialogDescription>
+                                                                </AlertDialogHeader>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => onDeleteStage(stage.id)}>
+                                                                        Delete
+                                                                    </AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(stage)}>
+                                                            <Edit className="h-4 w-4" />
+                                                        </Button>
+                                                    </>
                                                 )}
                                                 <AccordionTrigger className="p-2 hover:bg-muted rounded-md [&[data-state=open]>svg]:text-accent" />
                                             </div>
@@ -362,5 +397,3 @@ export default function Timeline({ stages, editable = false, onAddStage, onUpdat
     </Card>
   );
 }
-
-    
