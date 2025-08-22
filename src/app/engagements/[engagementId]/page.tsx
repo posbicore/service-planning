@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/app/auth/provider';
 import Header from '@/components/dashboard/Header';
@@ -11,8 +11,9 @@ import NextSteps, { type Step } from '@/components/dashboard/NextSteps';
 import Timeline, { type Stage } from '@/components/dashboard/Timeline';
 import AiSuggestions from '@/components/dashboard/AiSuggestions';
 import { LoaderCircle } from 'lucide-react';
-import { notFound, useParams } from 'next/navigation';
+import { useParams, notFound } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import ManageClients, { type Client } from '@/components/dashboard/ManageClients';
 
 interface Engagement {
   id: string;
@@ -29,35 +30,56 @@ export default function EngagementPage() {
   const engagementId = params.engagementId as string;
   const { userProfile } = useAuth();
   const [engagement, setEngagement] = useState<Engagement | null>(null);
+  const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const fetchEngagement = async () => {
-    setLoading(true);
-    const docRef = doc(db, 'engagements', engagementId);
-    const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      const data = docSnap.data() as Omit<Engagement, 'id'>;
-      // Security check: ensure the logged-in client user is allowed to see this
-      if (userProfile?.role === 'client' && !(data.clientIds || []).includes(userProfile.uid)) {
-           setEngagement(null);
-      } else {
-          setEngagement({ 
-            id: docSnap.id, 
-            nextSteps: [], // default if not present
-            ...data 
-          });
-      }
-    } else {
-      setEngagement(null);
+  const fetchEngagementAndClients = async () => {
+    if (!engagementId || !userProfile) {
+        setLoading(false);
+        return;
     }
-    setLoading(false);
+    setLoading(true);
+    try {
+        // Fetch Engagement
+        const docRef = doc(db, 'engagements', engagementId);
+        const docSnap = await getDoc(docRef);
+
+        let engagementData: Engagement | null = null;
+        if (docSnap.exists()) {
+            const data = docSnap.data() as Omit<Engagement, 'id'>;
+            // Security check: ensure the logged-in client user is allowed to see this
+            if (userProfile?.role === 'client' && !(data.clientIds || []).includes(userProfile.uid)) {
+                // This client is not part of the engagement.
+            } else {
+                engagementData = { 
+                    id: docSnap.id, 
+                    nextSteps: data.nextSteps || [],
+                    ...data 
+                };
+            }
+        }
+        setEngagement(engagementData);
+
+        // If service user, fetch all clients for management purposes
+        if (userProfile?.role === 'service' && engagementData) {
+            const clientsQuery = query(collection(db, 'users'), where('role', '==', 'client'));
+            const clientsSnapshot = await getDocs(clientsQuery);
+            const clientsData = clientsSnapshot.docs.map(doc => ({ ...doc.data(), uid: doc.id } as Client));
+            setClients(clientsData);
+        }
+
+    } catch (error) {
+        console.error("Error fetching data:", error);
+        toast({ variant: "destructive", title: "Error", description: "Failed to fetch project data." });
+        setEngagement(null);
+    } finally {
+        setLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (!engagementId || !userProfile) return;
-    fetchEngagement();
+    fetchEngagementAndClients();
   }, [engagementId, userProfile]);
 
   const handleAddStage = async (newStage: Omit<Stage, 'id'>) => {
@@ -67,7 +89,7 @@ export default function EngagementPage() {
         const engagementRef = doc(db, 'engagements', engagementId);
         await updateDoc(engagementRef, { timeline: updatedTimeline });
         toast({ title: "Stage added!", description: "The project timeline has been updated." });
-        fetchEngagement(); // Refresh data
+        fetchEngagementAndClients(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not add stage." });
         console.error(error);
@@ -107,7 +129,7 @@ export default function EngagementPage() {
         });
 
         toast({ title: "Stage updated!", description: "The project timeline has been updated." });
-        fetchEngagement(); // Refresh data
+        fetchEngagementAndClients(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not update stage." });
         console.error(error);
@@ -121,7 +143,7 @@ export default function EngagementPage() {
         const engagementRef = doc(db, 'engagements', engagementId);
         await updateDoc(engagementRef, { nextSteps: updatedSteps });
         toast({ title: "Next step added!" });
-        fetchEngagement(); // Refresh data
+        fetchEngagementAndClients(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not add step." });
         console.error(error);
@@ -135,7 +157,7 @@ export default function EngagementPage() {
         const engagementRef = doc(db, 'engagements', engagementId);
         await updateDoc(engagementRef, { nextSteps: updatedSteps });
         toast({ title: "Step removed!" });
-        fetchEngagement(); // Refresh data
+        fetchEngagementAndClients(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not remove step." });
         console.error(error);
@@ -151,11 +173,24 @@ export default function EngagementPage() {
         const engagementRef = doc(db, 'engagements', engagementId);
         await updateDoc(engagementRef, { nextSteps: updatedSteps });
         toast({ title: "Step updated!" });
-        fetchEngagement(); // Refresh data
+        fetchEngagementAndClients(); // Refresh data
     } catch (error) {
         toast({ variant: "destructive", title: "Error", description: "Could not update step." });
         console.error(error);
     }
+  };
+
+  const handleUpdateClients = async (newClientIds: string[]) => {
+      if (!engagement) return;
+      try {
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { clientIds: newClientIds });
+        toast({ title: "Clients updated!" });
+        fetchEngagementAndClients();
+      } catch (error) {
+          toast({ variant: "destructive", title: "Error", description: "Could not update clients." });
+          console.error(error);
+      }
   };
 
 
@@ -190,6 +225,13 @@ export default function EngagementPage() {
               onDeleteStep={handleDeleteStep}
               onStepCheck={handleStepCheck}
             />
+            {isCompanyUser && (
+                <ManageClients
+                    allClients={clients}
+                    assignedClientIds={engagement.clientIds}
+                    onUpdateClients={handleUpdateClients}
+                />
+            )}
             <AiSuggestions />
           </div>
           <div className="lg:col-span-2">
