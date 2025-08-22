@@ -73,11 +73,11 @@ export default function Home() {
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">
             <ProgressTracker progress={progress} currentStage={currentStage?.title} />
-            <NextSteps />
+            <NextSteps editable={false} />
             <AiSuggestions />
           </div>
           <div className="lg:col-span-2">
-            <Timeline stages={timelineData} />
+            <Timeline stages={timelineData} editable={false} />
           </div>
         </div>
       </main>

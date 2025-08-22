@@ -1,6 +1,6 @@
-import { CheckCircle2, CircleDashed, Clock, FileText, Download } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Clock, FileText, Download, Edit, PlusCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +16,7 @@ export type Stage = {
 
 interface TimelineProps {
   stages: Stage[];
+  editable?: boolean;
 }
 
 const statusIcons = {
@@ -37,12 +38,20 @@ const statusBadgeVariant = {
 } as const;
 
 
-export default function Timeline({ stages }: TimelineProps) {
+export default function Timeline({ stages, editable = false }: TimelineProps) {
   return (
     <Card className="shadow-lg">
-        <CardHeader>
-            <CardTitle className="text-2xl font-headline">Project Timeline</CardTitle>
-            <CardDescription>Key milestones and progress for your service.</CardDescription>
+        <CardHeader className="flex flex-row justify-between items-start">
+            <div>
+                <CardTitle className="text-2xl font-headline">Project Timeline</CardTitle>
+                <CardDescription>Key milestones and progress for your service.</CardDescription>
+            </div>
+            {editable && (
+                <Button variant="outline" size="sm">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Stage
+                </Button>
+            )}
         </CardHeader>
         <CardContent>
             <div className="relative pl-6">
@@ -66,7 +75,14 @@ export default function Timeline({ stages }: TimelineProps) {
                                     <div className="bg-card rounded-lg border p-4">
                                         <div className="flex justify-between items-start">
                                             <p className="text-sm text-muted-foreground max-w-prose">{stage.description}</p>
-                                            <AccordionTrigger className="p-2 hover:bg-muted rounded-md [&[data-state=open]>svg]:text-accent" />
+                                            <div className="flex items-center">
+                                                {editable && (
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 mr-1">
+                                                    <Edit className="h-4 w-4" />
+                                                </Button>
+                                                )}
+                                                <AccordionTrigger className="p-2 hover:bg-muted rounded-md [&[data-state=open]>svg]:text-accent" />
+                                            </div>
                                         </div>
                                         <AccordionContent className="pt-4">
                                             <ul className="list-disc list-inside space-y-2 text-sm text-foreground mb-4">
