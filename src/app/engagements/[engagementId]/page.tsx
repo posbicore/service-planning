@@ -9,7 +9,6 @@ import Header from '@/components/dashboard/Header';
 import ProgressTracker from '@/components/dashboard/ProgressTracker';
 import NextSteps, { type Step } from '@/components/dashboard/NextSteps';
 import Timeline, { type Stage } from '@/components/dashboard/Timeline';
-import AiSuggestions from '@/components/dashboard/AiSuggestions';
 import { LoaderCircle } from 'lucide-react';
 import { useParams, notFound } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -233,7 +232,6 @@ export default function EngagementPage() {
                     onUpdateClients={handleUpdateClients}
                 />
             )}
-            <AiSuggestions />
           </div>
           <div className="lg:col-span-2">
             <Timeline 
