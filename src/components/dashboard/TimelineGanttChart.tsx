@@ -33,6 +33,27 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+const CustomBar = (props: any) => {
+    const { fill, x, y, width, height, payload } = props;
+    
+    // Custom shape with correct x and width based on our data
+    const { startOffset, duration } = payload;
+    const { xScale } = props.xAxis;
+    
+    // Ensure that startOffset and duration are valid numbers
+    if (isNaN(xScale(startOffset)) || isNaN(xScale(duration))) {
+        return null; // Don't render if values are invalid
+    }
+    
+    // The bar starts at the pixel value of its start date.
+    const newX = xScale(startOffset);
+    // The bar's width is the pixel difference between its end and start date.
+    const newWidth = xScale(duration) - xScale(0);
+
+    return <rect x={newX} y={y} width={newWidth} height={height} rx="4" ry="4" fill={fill} />;
+};
+
+
 export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) {
     const validStages = (stages || []).filter(stage => stage.startDate && stage.expectedDate && !isNaN(new Date(stage.startDate).getTime()) && !isNaN(new Date(stage.expectedDate).getTime()));
 
@@ -54,27 +75,23 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
     
     const sortedStages = [...validStages].sort((a,b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
     
-    const data = sortedStages.map(stage => {
+    const projectStart = Math.min(...sortedStages.map(s => new Date(s.startDate).getTime()));
+    const projectEnd = Math.max(...sortedStages.map(s => new Date(s.expectedDate).getTime()));
+    
+    const dataForChart = sortedStages.map(stage => {
         const start = new Date(stage.startDate).getTime();
         const end = new Date(stage.expectedDate).getTime();
         return {
             title: stage.title,
-            range: [start, end],
+            startOffset: start - projectStart,
+            duration: end - start,
+            // Keep original dates for tooltip
             startDate: stage.startDate,
             expectedDate: stage.expectedDate,
             status: stage.status,
             fill: statusColors[stage.status] || statusColors.pending
         }
     });
-
-    const projectStart = Math.min(...data.map(d => d.range[0]));
-    const projectEnd = Math.max(...data.map(d => d.range[1]));
-    
-    const dataForChart = data.map(d => ({
-        ...d,
-        startOffset: d.range[0] - projectStart,
-        duration: d.range[1] - d.range[0]
-    }));
 
     return (
         <Card>
@@ -106,8 +123,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <Bar dataKey="startOffset" stackId="a" fill="transparent" isAnimationActive={false} />
-                        <Bar dataKey="duration" stackId="a" radius={[4, 4, 4, 4]} isAnimationActive={false}>
+                        <Bar dataKey="duration" shape={<CustomBar />} isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}
