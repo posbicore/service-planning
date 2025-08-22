@@ -1,0 +1,29 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Rules for the 'users' collection
+    match /users/{userId} {
+      // Allow a user to read their own document.
+      // Service roles can read any user document for management.
+      allow read: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'service';
+
+      // Allow a user to create their own document during sign-up.
+      // Allow a user to update their own profile.
+      // Allow service roles to update user documents (e.g., for approval).
+      allow write: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'service';
+    }
+
+    // Rules for the 'engagements' collection
+    match /engagements/{engagementId} {
+      // Allow read access if:
+      // 1. The user's UID is in the engagement's 'clientIds' array.
+      // 2. The user has the 'service' role.
+      allow read: if request.auth.uid in resource.data.clientIds || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'service';
+
+      // Only allow users with the 'service' role to create, update, or delete engagements.
+      allow write: if get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'service';
+    }
+  }
+}

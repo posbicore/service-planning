@@ -1,7 +1,7 @@
 
 'use client'
 
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { type Stage } from './Timeline';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
@@ -76,6 +76,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
         }
     });
 
+    const todayOffset = new Date().getTime() - projectStart;
     return (
         <Card>
             <CardHeader>
@@ -106,8 +107,9 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <Bar dataKey="offset" stackId="a" fill="transparent" />
-                        <Bar dataKey="duration" stackId="a" isAnimationActive={false}>
+                        <ReferenceLine x={todayOffset} stroke="red" strokeDasharray="3 3" label={{ value: '', position: 'top', fill: 'red', fontSize: 12 }} />
+                        <Bar dataKey="offset" stackId="a" fillOpacity={0} isAnimationActive={false} />
+                        <Bar dataKey="duration" stackId="a" isAnimationActive={true}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}
