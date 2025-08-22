@@ -34,21 +34,21 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 const CustomBar = (props: any) => {
-    const { fill, x, y, width, height, payload } = props;
+    const { fill, y, height, payload } = props;
     
     // Custom shape with correct x and width based on our data
     const { startOffset, duration } = payload;
-    const { xScale } = props.xAxis;
+    const { xScale } = props;
     
     // Ensure that startOffset and duration are valid numbers
-    if (isNaN(xScale(startOffset)) || isNaN(xScale(duration))) {
+    if (xScale === undefined || isNaN(xScale(startOffset)) || isNaN(xScale(duration))) {
         return null; // Don't render if values are invalid
     }
     
     // The bar starts at the pixel value of its start date.
     const newX = xScale(startOffset);
     // The bar's width is the pixel difference between its end and start date.
-    const newWidth = xScale(duration) - xScale(0);
+    const newWidth = xScale(startOffset + duration) - newX;
 
     return <rect x={newX} y={y} width={newWidth} height={height} rx="4" ry="4" fill={fill} />;
 };
@@ -123,7 +123,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <Bar dataKey="duration" shape={<CustomBar />} isAnimationActive={false}>
+                        <Bar dataKey="duration" shape={(props) => <CustomBar {...props} />} isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                             ))}
