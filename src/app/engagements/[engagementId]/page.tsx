@@ -11,7 +11,7 @@ import NextSteps from '@/components/dashboard/NextSteps';
 import Timeline, { type Stage } from '@/components/dashboard/Timeline';
 import AiSuggestions from '@/components/dashboard/AiSuggestions';
 import { LoaderCircle } from 'lucide-react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 
 interface Engagement {
   id: string;
@@ -21,8 +21,9 @@ interface Engagement {
   // Add other engagement properties here
 }
 
-export default function EngagementPage({ params }: { params: { engagementId: string } }) {
-  const { engagementId } = params;
+export default function EngagementPage() {
+  const params = useParams();
+  const engagementId = params.engagementId as string;
   const { userProfile } = useAuth();
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [loading, setLoading] = useState(true);
