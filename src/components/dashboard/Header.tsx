@@ -1,3 +1,6 @@
+
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +14,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ServiceViewIcon } from "@/components/icons";
 import { User, Settings, LifeBuoy, LogOut } from 'lucide-react';
+import { auth } from "@/lib/firebase";
+import { useAuth } from "@/app/auth/provider";
 
 export default function Header() {
+  const { user } = useAuth();
+  
+  const handleSignOut = () => {
+    auth.signOut();
+  };
+
   return (
     <header className="border-b bg-card">
       <div className="flex h-16 items-center justify-between px-4 md:px-8 max-w-7xl mx-auto">
@@ -26,8 +37,8 @@ export default function Header() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
               <Avatar className="h-10 w-10">
-                <AvatarImage src="https://placehold.co/100x100.png" alt="User avatar" data-ai-hint="person portrait" />
-                <AvatarFallback>U</AvatarFallback>
+                <AvatarImage src={user?.photoURL ?? "https://placehold.co/100x100.png"} alt="User avatar" data-ai-hint="person portrait" />
+                <AvatarFallback>{user?.email?.charAt(0).toUpperCase() ?? 'U'}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
@@ -36,7 +47,7 @@ export default function Header() {
               <div className="flex flex-col space-y-1">
                 <p className="text-sm font-medium leading-none">Client Name</p>
                 <p className="text-xs leading-none text-muted-foreground">
-                  client@example.com
+                  {user?.email}
                 </p>
               </div>
             </DropdownMenuLabel>
@@ -56,7 +67,7 @@ export default function Header() {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Log out</span>
             </DropdownMenuItem>
