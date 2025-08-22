@@ -106,7 +106,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                             tickLine={false} 
                         />
                         <Tooltip content={<CustomTooltip />} cursor={{fill: 'hsl(var(--muted))'}} />
-                        <Bar dataKey="offset" stackId="a" fill="transparent" isAnimationActive={false} />
+                        <Bar dataKey="offset" stackId="a" fill="transparent" />
                         <Bar dataKey="duration" stackId="a" isAnimationActive={false}>
                             {dataForChart.map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={entry.fill} />
