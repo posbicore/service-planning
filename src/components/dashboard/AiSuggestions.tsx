@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Lightbulb, LoaderCircle, AlertCircle } from "lucide-react";
-import { getFlow } from "@genkit-ai/next/client";
+import { runFlow } from "@genkit-ai/next/client";
 import type { ProjectOptimizationSuggestionsInput, ProjectOptimizationSuggestionsOutput } from "@/ai/flows/project-optimization-suggestions";
 
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-
-const getProjectOptimizationSuggestions = getFlow<
-  ProjectOptimizationSuggestionsInput,
-  ProjectOptimizationSuggestionsOutput
->("projectOptimizationSuggestionsFlow");
-
 
 export default function AiSuggestions() {
   const [isPending, startTransition] = useTransition();
@@ -38,7 +32,7 @@ export default function AiSuggestions() {
       setError(null);
       setResult(null);
       try {
-        const response = await getProjectOptimizationSuggestions({ projectData, userQuery });
+        const response = await runFlow<ProjectOptimizationSuggestionsInput, ProjectOptimizationSuggestionsOutput>('projectOptimizationSuggestionsFlow', { projectData, userQuery });
         setResult(response);
       } catch (e) {
         setError(e instanceof Error ? e.message : "An unknown error occurred.");
