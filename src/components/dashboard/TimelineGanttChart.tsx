@@ -89,9 +89,9 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
 
         return {
             title: stage.title,
-            expectedOffset,
+            expectedStartOffset,
             expectedDuration: expectedDuration > 0 ? expectedDuration : 1,
-            actualOffset,
+            actualStartOffset,
             actualDuration: actualDuration && actualDuration > 0 ? actualDuration : (actualDuration === 0 ? 1 : null),
             expectedStart: stage.expectedStartDate,
             expectedEnd: stage.expectedEndDate,
@@ -138,7 +138,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                         {isTodayVisible && <ReferenceLine x={todayOffset} stroke="hsl(var(--destructive))" strokeDasharray="3 3" label={{ value: 'Today', position: 'top', fill: 'hsl(var(--destructive))', fontSize: 12 }} />}
                         
                         {/* Invisible bar for total range to keep Y-axis consistent */}
-                        <Bar dataKey="expectedOffset" stackId="a" fillOpacity={0} isAnimationActive={false} />
+                        <Bar dataKey="expectedStartOffset" stackId="a" fillOpacity={0} isAnimationActive={false} />
 
                         {/* Expected date range bar */}
                         <Bar dataKey="expectedDuration" stackId="a" isAnimationActive={false}>
@@ -148,7 +148,7 @@ export default function TimelineGanttChart({ stages }: TimelineGanttChartProps) 
                         </Bar>
 
                         {/* This invisible bar is to push the actual bar to the right place */}
-                        <Bar dataKey="actualOffset" stackId="b" fillOpacity={0} isAnimationActive={false} />
+                        <Bar dataKey="actualStartOffset" stackId="b" fillOpacity={0} isAnimationActive={false} />
 
                         {/* Actual date range bar */}
                         <Bar dataKey="actualDuration" stackId="b" isAnimationActive={false}>
