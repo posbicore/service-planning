@@ -72,6 +72,22 @@ export default function EngagementPage() {
     }
   };
 
+  const handleUpdateStage = async (updatedStage: Stage) => {
+    if (!engagement) return;
+    try {
+        const updatedTimeline = engagement.timeline.map(stage => 
+            stage.id === updatedStage.id ? updatedStage : stage
+        );
+        const engagementRef = doc(db, 'engagements', engagementId);
+        await updateDoc(engagementRef, { timeline: updatedTimeline });
+        toast({ title: "Stage updated!", description: "The project timeline has been updated." });
+        fetchEngagement(); // Refresh data
+    } catch (error) {
+        toast({ variant: "destructive", title: "Error", description: "Could not update stage." });
+        console.error(error);
+    }
+  };
+
   const handleAddStep = async (newStep: Omit<Step, 'id' | 'checked'>) => {
     if (!engagement) return;
     try {
@@ -159,6 +175,7 @@ export default function EngagementPage() {
                 stages={engagement.timeline} 
                 editable={isCompanyUser}
                 onAddStage={handleAddStage}
+                onUpdateStage={handleUpdateStage}
             />
           </div>
         </div>

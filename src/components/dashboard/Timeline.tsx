@@ -1,5 +1,5 @@
 
-import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Clock, Download, Edit, PlusCircle, Trash2 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ interface TimelineProps {
   stages: Stage[];
   editable?: boolean;
   onAddStage: (newStage: Omit<Stage, 'id'>) => void;
+  onUpdateStage: (updatedStage: Stage) => void;
 }
 
 const statusIcons = {
@@ -38,22 +39,59 @@ const statusColors = {
   pending: 'bg-muted-foreground',
 };
 
-export default function Timeline({ stages, editable = false, onAddStage }: TimelineProps) {
-  const [open, setOpen] = useState(false);
+export default function Timeline({ stages, editable = false, onAddStage, onUpdateStage }: TimelineProps) {
+  const [isAddOpen, setAddOpen] = useState(false);
+  const [isEditOpen, setEditOpen] = useState(false);
   const [newStage, setNewStage] = useState({
     title: '',
     description: '',
     date: 'Pending',
     status: 'pending' as Stage['status'],
   });
+  const [editingStage, setEditingStage] = useState<Stage | null>(null);
 
   const handleAdd = () => {
     if (newStage.title && newStage.description) {
       onAddStage({ ...newStage, details: [], documents: [] });
       setNewStage({ title: '', description: '', date: 'Pending', status: 'pending' });
-      setOpen(false);
+      setAddOpen(false);
     }
   };
+
+  const handleEditClick = (stage: Stage) => {
+    setEditingStage({ ...stage });
+    setEditOpen(true);
+  };
+
+  const handleUpdate = () => {
+    if (editingStage) {
+      onUpdateStage(editingStage);
+      setEditingStage(null);
+      setEditOpen(false);
+    }
+  };
+  
+  const handleDetailChange = (index: number, value: string) => {
+    if(editingStage) {
+      const newDetails = [...editingStage.details];
+      newDetails[index] = value;
+      setEditingStage({...editingStage, details: newDetails});
+    }
+  };
+
+  const handleAddDetail = () => {
+    if(editingStage) {
+      setEditingStage({...editingStage, details: [...editingStage.details, '']});
+    }
+  }
+
+  const handleRemoveDetail = (index: number) => {
+     if(editingStage) {
+      const newDetails = editingStage.details.filter((_, i) => i !== index);
+      setEditingStage({...editingStage, details: newDetails});
+    }
+  }
+
 
   return (
     <Card className="shadow-lg">
@@ -63,7 +101,7 @@ export default function Timeline({ stages, editable = false, onAddStage }: Timel
                 <CardDescription>Key milestones and progress for your service.</CardDescription>
             </div>
             {editable && (
-                <Dialog open={open} onOpenChange={setOpen}>
+                <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="sm">
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -128,7 +166,7 @@ export default function Timeline({ stages, editable = false, onAddStage }: Timel
                                             <p className="text-sm text-muted-foreground max-w-prose">{stage.description}</p>
                                             <div className="flex items-center">
                                                 {editable && (
-                                                <Button variant="ghost" size="icon" className="h-8 w-8 mr-1">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 mr-1" onClick={() => handleEditClick(stage)}>
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
                                                 )}
@@ -162,6 +200,55 @@ export default function Timeline({ stages, editable = false, onAddStage }: Timel
                     </div>
                 ))}
             </div>
+            {/* Edit Dialog */}
+            <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Edit Stage: {editingStage?.title}</DialogTitle>
+                    </DialogHeader>
+                    {editingStage && (
+                        <div className="grid gap-4 py-4">
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-title" className="text-right">Title</Label>
+                                <Input id="edit-title" value={editingStage.title} onChange={e => setEditingStage({...editingStage, title: e.target.value})} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-desc" className="text-right">Description</Label>
+                                <Textarea id="edit-desc" value={editingStage.description} onChange={e => setEditingStage({...editingStage, description: e.target.value})} className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-status" className="text-right">Status</Label>
+                                <Select onValueChange={(value: Stage['status']) => setEditingStage({...editingStage, status: value})} value={editingStage.status}>
+                                    <SelectTrigger className='col-span-3'>
+                                        <SelectValue placeholder="Select status" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="pending">Pending</SelectItem>
+                                        <SelectItem value="in-progress">In Progress</SelectItem>
+                                        <SelectItem value="completed">Completed</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="grid grid-cols-4 items-start gap-4">
+                                <Label className="text-right pt-2">Details</Label>
+                                <div className="col-span-3 space-y-2">
+                                    {editingStage.details.map((detail, index) => (
+                                        <div key={index} className="flex items-center gap-2">
+                                            <Input value={detail} onChange={(e) => handleDetailChange(index, e.target.value)} />
+                                            <Button variant="outline" size="icon" onClick={() => handleRemoveDetail(index)}><Trash2 className='h-4 w-4'/></Button>
+                                        </div>
+                                    ))}
+                                    <Button variant="outline" size="sm" onClick={handleAddDetail}><PlusCircle className="mr-2 h-4 w-4"/> Add Detail</Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter>
+                        <Button onClick={() => setEditOpen(false)} variant="outline">Cancel</Button>
+                        <Button onClick={handleUpdate}>Save Changes</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </CardContent>
     </Card>
   );
